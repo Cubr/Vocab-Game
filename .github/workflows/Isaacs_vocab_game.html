@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Isaac's Vocab Game | BETA 1.0</title>
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/3665/3665989.png">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap" rel="stylesheet">
+    <script>
+        (function() {
+            const isDark = localStorage.getItem('isaac_vocab_dark') === 'true';
+            const theme = localStorage.getItem('isaac_vocab_theme') || 'default';
+            if (isDark) document.documentElement.classList.add('dark-mode');
+            document.documentElement.classList.add('theme-' + theme);
+        })();
+    </script>
+    <style>
+        :root {
+            --bg: #f0f4f8; --card: white; --primary: #5a67d8; --secondary: #ebf4ff;
+            --text: #2d3748; --accent: #ed64a6; --border: #e2e8f0; --card-text: #2d3748;
+        }
+        .theme-default { --primary: #5a67d8; --bg: #eef2ff; --secondary: #e0e7ff; }
+        .theme-orange { --primary: #ed8936; --bg: #fffaf0; --secondary: #feebc8; }
+        .theme-emerald { --primary: #38a169; --bg: #f0fff4; --secondary: #c6f6d5; }
+        .theme-sunset { --primary: #e53e3e; --bg: #fff5f5; --secondary: #fed7d7; }
+        .theme-purple { --primary: #805ad5; --bg: #faf5ff; --secondary: #e9d8fd; }
+        .theme-ocean { --primary: #3182ce; --bg: #ebf8ff; --secondary: #bee3f8; }
+        .theme-cyber { --primary: #00bcd4; --bg: #e0f7fa; --secondary: #b2ebf2; }
+        .theme-forest { --primary: #2f855a; --bg: #f0fff4; --secondary: #c6f6d5; }
+        .theme-berry { --primary: #b83280; --bg: #fff5f7; --secondary: #fbb6ce; }
+        
+        .dark-mode { --bg: #1a202c; --card: #2d3748; --card-text: #f7fafc; --secondary: #4a5568; --border: #4a5568; }
+        .dark-mode .btn-main { color: #1a202c; font-weight: bold; }
+        .dark-mode select, .dark-mode input { background: #1a202c; color: white; }
+        .dark-mode .leaderboard { background: rgba(255,255,255,0.05); }
+
+        body { font-family: 'Fredoka', sans-serif; background: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; overflow: hidden; transition: background 0.3s ease, color 0.3s ease; color: var(--card-text); }
+        .card { background: var(--card); padding: 30px 40px; border-radius: 24px; box-shadow: 0 12px 40px rgba(0,0,0,0.12); width: 95%; max-width: 720px; text-align: center; border: 1px solid var(--border); position: relative; overflow: hidden; z-index: 2; }
+        
+        .settings-gear { position: fixed; top: 20px; right: 20px; font-size: 1.8rem; cursor: pointer; z-index: 1000; transition: transform 0.3s ease; opacity: 0.7; }
+        .settings-gear:hover { transform: rotate(90deg); opacity: 1; }
+        
+        .settings-menu { position: fixed; top: 70px; right: 20px; background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 25px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); z-index: 999; width: 280px; transform: translateY(20px); opacity: 0; visibility: hidden; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); max-height: 80vh; overflow-y: auto; }
+        .settings-menu.open { transform: translateY(0); opacity: 1; visibility: visible; }
+        .settings-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid var(--secondary); padding-bottom: 10px; }
+        .settings-title { font-size: 1.2rem; color: var(--primary); margin: 0; }
+        .settings-close { cursor: pointer; font-size: 1.2rem; opacity: 0.5; }
+        .settings-close:hover { opacity: 1; }
+
+        .settings-section { text-align: left; margin-bottom: 25px; }
+        .settings-section-label { font-size: 0.75rem; font-weight: 800; margin-bottom: 12px; color: var(--primary); letter-spacing: 1px; display: block; text-transform: uppercase; }
+
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 0.9rem; font-weight: bold; }
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        .theme-selector { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 5px; }
+        .theme-dot { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 2px solid white; box-shadow: 0 0 0 1px #ccc; transition: transform 0.2s; position: relative; }
+        .theme-dot:hover { transform: scale(1.2) translateY(-3px); }
+        
+        .theme-dot::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 130%;
+            left: 50%;
+            transform: translateX(-50%) translateY(5px);
+            background: #333;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        .theme-dot:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        .settings-btn-group { display: flex; flex-direction: column; gap: 8px; }
+        .btn-settings { padding: 12px; font-size: 0.9rem; border-radius: 12px; border: 1.5px solid var(--border); background: var(--secondary); color: var(--primary); cursor: pointer; transition: 0.2s; font-family: 'Fredoka'; font-weight: bold; width: 100%; text-align: left; }
+        .btn-settings:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .btn-settings-danger { background: rgba(245, 101, 101, 0.1); color: #f56565; border-color: rgba(245, 101, 101, 0.2); }
+        .btn-settings-danger:hover { background: #f56565; color: white; }
+
+        .progress-container { position: absolute; top: 0; left: 0; width: 100%; height: 8px; background: var(--secondary); }
+        #progress-bar { height: 100%; width: 0%; background: var(--primary); transition: width 0.4s ease; }
+
+        .game-header { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 25px; gap: 10px; }
+        .stats-group { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+        .stat-pill { background: var(--secondary); padding: 6px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; color: var(--primary); min-width: 65px; border: 1px solid rgba(0,0,0,0.05); transition: all 0.3s; }
+        
+        /* STREAK STYLES */
+        .streak-pill { color: #f6ad55; border: 1px solid #f6ad55; background: rgba(246, 173, 85, 0.1); }
+        .streak-pulse { animation: pulse 0.4s ease-out; }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        
+        .btn-exit { padding: 8px 16px; font-size: 0.85rem; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); color: var(--card-text); cursor: pointer; transition: 0.2s; font-family: 'Fredoka'; flex-shrink: 0; }
+        .btn-exit:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-color: var(--primary); }
+        .btn-danger:hover { background: #f56565 !important; color: white !important; border-color: #f56565 !important; }
+
+        h1 { margin: 10px 0 20px 0; font-size: 2.4rem; color: var(--primary); }
+        .list-selector-box { margin-bottom: 15px; padding: 12px; background: var(--secondary); border-radius: 16px; }
+        select { font-family: 'Fredoka'; padding: 10px; border-radius: 10px; border: 2px solid var(--primary); width: 100%; cursor: pointer; background: var(--card); color: var(--card-text); font-size: 1.1rem; }
+        
+        .mode-container { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .btn-main { background: var(--primary); color: white; padding: 14px; border-radius: 14px; border: none; cursor: pointer; font-family: 'Fredoka'; font-size: 1rem; transition: 0.2s; }
+        .btn-main:hover { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        .boards-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .leaderboard { background: rgba(0,0,0,0.03); padding: 15px; border-radius: 18px; font-size: 0.85rem; border: 1px solid var(--border); max-height: 160px; overflow-y: auto; }
+        .board-title { color: var(--primary); font-weight: bold; margin-bottom: 10px; display: block; border-bottom: 1.5px solid var(--secondary); padding-bottom: 4px; }
+        
+        .q-text { font-size: 1.4rem; margin-bottom: 20px; min-height: 60px; line-height: 1.4; color: var(--card-text); }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        input[type="text"] { width: 90%; padding: 14px; border: 2.5px solid var(--primary); border-radius: 15px; font-family: 'Fredoka'; outline: none; margin-bottom: 15px; background: var(--card); color: var(--card-text); text-align: center; font-size: 1.3rem; }
+        
+        .hidden { display: none !important; }
+        .correct { background: #48bb78 !important; color: white !important; }
+        .wrong { background: #f56565 !important; color: white !important; animation: shake 0.3s; }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-5px);} 75% {transform: translateX(5px);} }
+        .used-word { text-decoration: line-through; opacity: 0.4; }
+        .credits { margin-top: 20px; font-size: 0.9rem; color: #a0aec0; opacity: 0.8; transition: opacity 0.3s; z-index: 2; }
+
+        /* End Screen Stats Layout */
+        .end-stats-row { display: flex; justify-content: center; gap: 10px; margin: 15px 0; flex-wrap: wrap; }
+    </style>
+</head>
+<body onload="initApp()">
+
+<div class="settings-gear" onclick="toggleSettings()">⚙️</div>
+
+<div id="settings-menu" class="settings-menu">
+    <div class="settings-header">
+        <h3 class="settings-title">Settings</h3>
+        <span class="settings-close" onclick="toggleSettings()">✕</span>
+    </div>
+    
+    <div class="settings-section">
+        <label class="settings-section-label">Appearance</label>
+        <div class="toggle-row">
+            <span>Dark Mode</span>
+            <label class="switch">
+                <input type="checkbox" id="dark-toggle" onchange="toggleDarkMode()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="theme-selector">
+            <div class="theme-dot" style="background:#5a67d8" data-tooltip="Classic" onclick="setTheme('default')"></div>
+            <div class="theme-dot" style="background:#ed8936" data-tooltip="Orange" onclick="setTheme('orange')"></div>
+            <div class="theme-dot" style="background:#38a169" data-tooltip="Emerald" onclick="setTheme('emerald')"></div>
+            <div class="theme-dot" style="background:#e53e3e" data-tooltip="Sunset" onclick="setTheme('sunset')"></div>
+            <div class="theme-dot" style="background:#805ad5" data-tooltip="Purple" onclick="setTheme('purple')"></div>
+            <div class="theme-dot" style="background:#3182ce" data-tooltip="Ocean" onclick="setTheme('ocean')"></div>
+            <div class="theme-dot" style="background:#00bcd4" data-tooltip="Cyber" onclick="setTheme('cyber')"></div>
+            <div class="theme-dot" style="background:#2f855a" data-tooltip="Forest" onclick="setTheme('forest')"></div>
+            <div class="theme-dot" style="background:#b83280" data-tooltip="Berry" onclick="setTheme('berry')"></div>
+        </div>
+    </div>
+
+    <div class="settings-section">
+        <label class="settings-section-label">Data Management</label>
+        <div class="settings-btn-group">
+            <button class="btn-settings" onclick="exportSave()">💾 Export Progress (.txt)</button>
+            <button class="btn-settings" onclick="document.getElementById('importInput').click()">📂 Import Progress File</button>
+            <input type="file" id="importInput" class="hidden" accept=".txt" onchange="importSave(event)">
+        </div>
+    </div>
+
+    <div class="settings-section">
+        <label class="settings-section-label">System</label>
+        <div class="settings-btn-group">
+            <button class="btn-settings btn-settings-danger" onclick="resetAllData()">🗑️ Reset All Data</button>
+        </div>
+    </div>
+</div>
+
+<div id="start-screen" class="card">
+    <h1 style="margin-bottom:5px;">Isaac's Vocab Game</h1>
+    <span style="font-size:0.8rem; opacity:0.6; display:block; margin-bottom:20px;">Version BETA 1.0</span>
+    <div class="list-selector-box">
+        <select id="list-select">
+            <option value="List 5">Vocabulary List 5</option>
+        </select>
+    </div>
+    <div class="mode-container">
+        <button class="btn-main" onclick="prepareGame('mixed')">Random</button>
+        <button class="btn-main" onclick="prepareGame('ordered')">Ordered</button>
+        <button class="btn-main" onclick="prepareGame('practice')" style="background:#805ad5;">Practice</button>
+    </div>
+    <div class="boards-container">
+        <div class="leaderboard">
+            <span class="board-title">🏆 Best Scores</span>
+            <div id="global-scores-box"></div>
+        </div>
+        <div class="leaderboard">
+            <span class="board-title">⚡ Fastest (100%)</span>
+            <div id="global-times-box"></div>
+        </div>
+    </div>
+</div>
+
+<div id="game-screen" class="card hidden">
+    <div class="progress-container"><div id="progress-bar"></div></div>
+    <div class="game-header">
+        <button class="btn-exit btn-danger" onclick="confirmExit()">✖ Exit</button>
+        <div class="stats-group">
+            <div id="timer-box" class="stat-pill hidden">00:00</div>
+            <div id="streak-display" class="stat-pill streak-pill">🔥 0</div>
+            <div id="score-display" class="stat-pill">Score: 0</div>
+            <div id="q-num" class="stat-pill">Q: 1/50</div>
+        </div>
+    </div>
+    <div id="category" style="font-size:0.85rem; opacity:0.8; margin-bottom:10px; font-weight:bold; letter-spacing:1.5px; color: var(--primary); text-transform: uppercase;">CATEGORY</div>
+    <div id="bank-container" class="hidden" style="margin-bottom:20px; background: var(--secondary); padding: 15px; border-radius: 16px;"><div id="word-bank" style="font-size:0.9rem; display:flex; flex-wrap:wrap; justify-content:center; gap:12px;"></div></div>
+    <div id="q-text" class="q-text"></div>
+    <div id="options" class="options"></div>
+    <div id="input-container" class="hidden">
+        <input type="text" id="user-input" placeholder="Type answer & press Enter..." autocomplete="off">
+        <br>
+        <button class="btn-main" onclick="checkTyped()" style="width:180px; font-size: 1.1rem;">Submit</button>
+    </div>
+</div>
+
+<div id="end-screen" class="card hidden">
+    <h1 id="end-title">Game Over!</h1>
+    <h2 id="percent-grade" style="margin:10px 0; font-size:3.5rem;">0%</h2>
+    
+    <div class="end-stats-row">
+        <div id="end-final-score" class="stat-pill">Score: 0</div>
+        <div id="end-final-time" class="stat-pill">Time: 00:00</div>
+        <div id="end-final-streak" class="stat-pill streak-pill">🔥 Max Streak: 0</div>
+    </div>
+
+    <div id="summary-list" style="max-height:240px; overflow-y:auto; font-size:0.95rem; text-align:left; padding:20px; background:var(--secondary); border-radius:18px; margin:20px 0; border:1px solid var(--border);"></div>
+    <button class="btn-main" onclick="resetToMenu()" style="width:100%; font-size: 1.2rem;">Return to Menu</button>
+</div>
+
+<div class="credits" id="credits-tag">Made with love by Isaac</div>
+
+<script>
+const vocabData = { "List 5": { 
+    words: ["Accomplice", "Annihilate", "Arbitrary", "Brazen", "Catalyst", "Exodus", "Facilitate", "Incorrigible", "Latent", "Militant", "Morose", "Opaque", "Paramount", "Prattle", "Rebut", "Reprimand", "Servitude", "Slapdash", "Stagnant", "Succumb"], 
+    definitions: [ 
+        { cat: "DEFINITION", q: "A person who takes part in a crime:", a: "Accomplice", d: ["Militant", "Catalyst", "Servitude"] },
+        { cat: "DEFINITION", q: "To destroy completely:", a: "Annihilate", d: ["Facilitate", "Succumb", "Rebut"] },
+        { cat: "DEFINITION", q: "Unreasonable; based on one's wishes or whims:", a: "Arbitrary", d: ["Latent", "Brazen", "Stagnant"] },
+        { cat: "DEFINITION", q: "Shameless, impudent; made of brass:", a: "Brazen", d: ["Opaque", "Morose", "Prattle"] },
+        { cat: "DEFINITION", q: "Any agent that causes change:", a: "Catalyst", d: ["Exodus", "Accomplice", "Reprimand"] },
+        { cat: "DEFINITION", q: "A large scale departure or flight:", a: "Exodus", d: ["Arrival", "Stagnant", "Militant"] },
+        { cat: "DEFINITION", q: "To make easier; to assist:", a: "Facilitate", d: ["Hinder", "Annihilate", "Succumb"] },
+        { cat: "DEFINITION", q: "Beyond control; not able to be corrected:", a: "Incorrigible", d: ["Reformable", "Latent", "Arbitrary"] },
+        { cat: "DEFINITION", q: "Hidden, present but not realized:", a: "Latent", d: ["Active", "Opaque", "Brazen"] },
+        { cat: "DEFINITION", q: "Active and aggressive in support of a cause:", a: "Militant", d: ["Submissive", "Gentle", "Exodus"] },
+        { cat: "DEFINITION", q: "Having a gloomy or sullen manner:", a: "Morose", d: ["Cheerful", "Slapdash", "Paramount"] },
+        { cat: "DEFINITION", q: "Not letting light through; dense, stupid:", a: "Opaque", d: ["Transparent", "Latent", "Incorrigible"] },
+        { cat: "DEFINITION", q: "Chief in importance, above all others:", a: "Paramount", d: ["Secondary", "Minor", "Arbitrary"] },
+        { cat: "DEFINITION", q: "To talk in an aimless, foolish, or simple way:", a: "Prattle", d: ["Rebut", "Reprimand", "Facilitate"] },
+        { cat: "DEFINITION", q: "To offer evidence that contradicts an assertion:", a: "Rebut", d: ["Confirm", "Succumb", "Annihilate"] },
+        { cat: "DEFINITION", q: "To scold; find fault with:", a: "Reprimand", d: ["Praise", "Facilitate", "Prattle"] },
+        { cat: "DEFINITION", q: "Slavery, forced labor:", a: "Servitude", d: ["Freedom", "Exodus", "Catalyst"] },
+        { cat: "DEFINITION", q: "Careless and hasty:", a: "Slapdash", d: ["Thorough", "Careful", "Stagnant"] },
+        { cat: "DEFINITION", q: "Not running or flowing; foul from standing still:", a: "Stagnant", d: ["Active", "Running", "Brazen"] },
+        { cat: "DEFINITION", q: "To give way to superior force; yield:", a: "Succumb", d: ["Conquer", "Rebut", "Militant"] } 
+    ], 
+    synonyms: [ 
+        { cat: "SYNONYM", q: "Synonym for 'Partner in crime'?", a: "Accomplice", d: ["Enemy", "Leader", "Stranger"] },
+        { cat: "SYNONYM", q: "Synonym for 'Vanquish'?", a: "Annihilate", d: ["Repair", "Create", "Help"] },
+        { cat: "SYNONYM", q: "Synonym for 'High-handed'?", a: "Arbitrary", d: ["Logical", "Reasonable", "Fair"] },
+        { cat: "SYNONYM", q: "Synonym for 'Saucy'?", a: "Brazen", d: ["Shy", "Timid", "Respectful"] },
+        { cat: "SYNONYM", q: "Synonym for 'Stimulus'?", a: "Catalyst", d: ["Blockage", "Hindrance", "Prevention"] },
+        { cat: "SYNONYM", q: "Synonym for 'Escape'?", a: "Exodus", d: ["Arrival", "Entrance", "Stay"] },
+        { cat: "SYNONYM", q: "Synonym for 'Ease'?", a: "Facilitate", d: ["Complicate", "Obstruct", "Halt"] },
+        { cat: "SYNONYM", q: "Synonym for 'Unruly'?", a: "Incorrigible", d: ["Obedient", "Cured", "Fixed"] },
+        { cat: "SYNONYM", q: "Synonym for 'Inactive'?", a: "Latent", d: ["Evident", "Manifest", "Open"] },
+        { cat: "SYNONYM", q: "Synonym for 'Truculent'?", a: "Militant", d: ["Peaceful", "Passive", "Compliant"] },
+        { cat: "SYNONYM", q: "Synonym for 'Sullen'?", a: "Morose", d: ["Jaunty", "Blithe", "Happy"] },
+        { cat: "SYNONYM", q: "Synonym for 'Hazy'?", a: "Opaque", d: ["Clear", "Lucid", "Perceptive"] },
+        { cat: "SYNONYM", q: "Synonym for 'Supreme'?", a: "Paramount", d: ["Trivial", "Secondary", "Minor"] },
+        { cat: "SYNONYM", q: "Synonym for 'Gibber'?", a: "Prattle", d: ["Articulate", "Silence", "Focus"] },
+        { cat: "SYNONYM", q: "Synonym for 'Refute'?", a: "Rebut", d: ["Verify", "Corroborate", "Agree"] },
+        { cat: "SYNONYM", q: "Synonym for 'Reproof'?", a: "Reprimand", d: ["Pat on back", "Praise", "Reward"] },
+        { cat: "SYNONYM", q: "Synonym for 'Thralldom'?", a: "Servitude", d: ["Liberty", "Freedom", "Independence"] },
+        { cat: "SYNONYM", q: "Synonym for 'Cursory'?", a: "Slapdash", d: ["Painstaking", "In-depth", "Careful"] },
+        { cat: "SYNONYM", q: "Synonym for 'Motionless'?", a: "Stagnant", d: ["Flowing", "Fresh", "Lively"] },
+        { cat: "SYNONYM", q: "Synonym for 'Submit'?", a: "Succumb", d: ["Withstand", "Overcome", "Master"] }
+    ],
+    antonyms: [
+        { cat: "ANTONYM", q: "Antonym for 'Adversary'?", a: "Accomplice", d: ["Helper", "Ally", "Partner"] },
+        { cat: "ANTONYM", q: "Antonym for 'Create'?", a: "Annihilate", d: ["Ruin", "Demolish", "Slay"] },
+        { cat: "ANTONYM", q: "Antonym for 'Rational'?", a: "Arbitrary", d: ["Capricious", "Unreasoned", "Random"] },
+        { cat: "ANTONYM", q: "Antonym for 'Timid'?", a: "Brazen", d: ["Bold", "Audacious", "Shy"] },
+        { cat: "ANTONYM", q: "Antonym for 'Inhibitor'?", a: "Catalyst", d: ["Incentive", "Spark", "Blockage"] },
+        { cat: "ANTONYM", q: "Antonym for 'Arrival'?", a: "Exodus", d: ["Departure", "Flight", "Arrival"] },
+        { cat: "ANTONYM", q: "Antonym for 'Hinder'?", a: "Facilitate", d: ["Help", "Simplify", "Hinder"] },
+        { cat: "ANTONYM", q: "Antonym for 'Reformable'?", a: "Incorrigible", d: ["Chronic", "Habitual", "Reformable"] },
+        { cat: "ANTONYM", q: "Antonym for 'Manifest'?", a: "Latent", d: ["Dormant", "Quiescent", "Evident"] },
+        { cat: "ANTONYM", q: "Antonym for 'Passive'?", a: "Militant", d: ["Aggressive", "Hostile", "Peaceable"] },
+        { cat: "ANTONYM", q: "Antonym for 'Cheerful'?", a: "Morose", d: ["Gloomy", "Glum", "Cheerful"] },
+        { cat: "ANTONYM", q: "Antonym for 'Transparent'?", a: "Opaque", d: ["Cloudy", "Dull", "Transparent"] },
+        { cat: "ANTONYM", q: "Antonym for 'Secondary'?", a: "Paramount", d: ["Primary", "Chief", "Secondary"] },
+        { cat: "ANTONYM", q: "Antonym for 'Enunciate'?", a: "Prattle", d: ["Chatter", "Babble", "Silence"] },
+        { cat: "ANTONYM", q: "Antonym for 'Confirm'?", a: "Rebut", d: ["Disprove", "Deny", "Confirm"] },
+        { cat: "ANTONYM", q: "Antonym for 'Praise'?", a: "Reprimand", d: ["Lecture", "Scold", "Praise"] },
+        { cat: "ANTONYM", q: "Antonym for 'Liberty'?", a: "Servitude", d: ["Bondage", "Captivity", "Liberty"] },
+        { cat: "ANTONYM", q: "Antonym for 'Meticulous'?", a: "Slapdash", d: ["Messy", "Hasty", "Thorough"] },
+        { cat: "ANTONYM", q: "Antonym for 'Flowing'?", a: "Stagnant", d: ["Still", "Stationary", "Flowing"] },
+        { cat: "ANTONYM", q: "Antonym for 'Conquer'?", a: "Succumb", d: ["Yield", "Surrender", "Conquer"] }
+    ],
+    sentences: [ 
+        { cat: "SENTENCE (TYPE)", q: "The atomic bomb has the power to ________ entire cities.", a: "Annihilate" },
+        { cat: "SENTENCE (TYPE)", q: "Safety is ________ when you are working with heavy machinery.", a: "Paramount" },
+        { cat: "SENTENCE (TYPE)", q: "The ________ pond was covered in green scum and smelled awful.", a: "Stagnant" },
+        { cat: "SENTENCE (TYPE)", q: "The police arrested the thief and his ________ for the robbery.", a: "Accomplice" },
+        { cat: "SENTENCE (TYPE)", q: "There was a mass ________ of refugees fleeing the war zone.", a: "Exodus" },
+        { cat: "SENTENCE (TYPE)", q: "Enzymes act as a ________ for chemical reactions.", a: "Catalyst" },
+        { cat: "SENTENCE (TYPE)", q: "The teacher had to ________ the student for talking in class.", a: "Reprimand" },
+        { cat: "SENTENCE (TYPE)", q: "Modern technology can ________ learning from home.", a: "Facilitate" },
+        { cat: "SENTENCE (TYPE)", q: "His ________ talent for music was discovered by his teacher.", a: "Latent" },
+        { cat: "SENTENCE (TYPE)", q: "The judge's decision seemed ________ and unfair.", a: "Arbitrary" },
+        { cat: "SENTENCE (TYPE)", q: "The ________ criminal was sent back to prison.", a: "Incorrigible" },
+        { cat: "SENTENCE (TYPE)", q: "He was too ________ to admit he was wrong.", a: "Brazen" },
+        { cat: "SENTENCE (TYPE)", q: "The ________ weather made everyone feel sad.", a: "Morose" },
+        { cat: "SENTENCE (TYPE)", q: "It is hard to see through ________ glass.", a: "Opaque" },
+        { cat: "SENTENCE (TYPE)", q: "They would often ________ about trivial things.", a: "Prattle" },
+        { cat: "SENTENCE (TYPE)", q: "He tried to ________ the claims with evidence.", a: "Rebut" },
+        { cat: "SENTENCE (TYPE)", q: "Many people lived in ________ during that era.", a: "Servitude" },
+        { cat: "SENTENCE (TYPE)", q: "The project was a ________ job and failed.", a: "Slapdash" },
+        { cat: "SENTENCE (TYPE)", q: "The group became more ________ in their protests.", a: "Militant" },
+        { cat: "SENTENCE (TYPE)", q: "He finally had to ________ to the pressure.", a: "Succumb" }
+    ] 
+} };
+
+let gameQuestions = [], results = [], cur = 0, score = 0, streak = 0, maxStreak = 0, active = true, modeType = '', timerInterval, seconds = 0;
+
+function toggleSettings() { document.getElementById('settings-menu').classList.toggle('open'); }
+function toggleDarkMode() {
+    const isDark = document.getElementById('dark-toggle').checked;
+    document.documentElement.classList.toggle('dark-mode', isDark);
+    localStorage.setItem('isaac_vocab_dark', isDark);
+}
+function setTheme(name) {
+    const themes = ['theme-default','theme-orange','theme-emerald','theme-sunset','theme-purple','theme-ocean','theme-cyber','theme-forest','theme-berry'];
+    document.documentElement.classList.remove(...themes);
+    document.documentElement.classList.add('theme-' + name);
+    localStorage.setItem('isaac_vocab_theme', name);
+}
+
+function initApp() {
+    const isDark = localStorage.getItem('isaac_vocab_dark') === 'true';
+    document.getElementById('dark-toggle').checked = isDark;
+    renderGlobalLeaderboard();
+}
+
+function resetToMenu() {
+    clearInterval(timerInterval);
+    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+    document.getElementById('start-screen').classList.remove('hidden');
+    document.getElementById('credits-tag').classList.remove('hidden');
+    document.getElementById('timer-box').classList.add('hidden');
+    document.getElementById('score-display').innerText = "Score: 0";
+    streak = 0;
+    maxStreak = 0;
+    updateStreakUI();
+    renderGlobalLeaderboard();
+}
+
+function confirmExit() { if (confirm("Exit game? Progress will be lost.")) resetToMenu(); }
+
+function prepareGame(mode) {
+    const listId = document.getElementById('list-select').value;
+    const currentList = vocabData[listId];
+    modeType = mode; gameQuestions = []; results = []; cur = 0; score = 0; streak = 0; maxStreak = 0;
+    updateStreakUI();
+
+    let defs = [...currentList.definitions];
+    let shuffledWords = [...currentList.words].sort(() => 0.5 - Math.random());
+    let synWords = shuffledWords.slice(0, 10);
+    let antWords = shuffledWords.slice(10, 20);
+
+    let syns = currentList.synonyms.filter(s => synWords.includes(s.a));
+    let ants = currentList.antonyms.filter(a => antWords.includes(a.a));
+    let sents = [...currentList.sentences].sort(() => 0.5 - Math.random()).slice(0, 10);
+
+    gameQuestions = [...defs, ...syns, ...ants, ...sents];
+
+    if (mode === 'mixed' || mode === 'practice') {
+        gameQuestions.sort(() => 0.5 - Math.random());
+    }
+
+    if (mode !== 'practice') { 
+        seconds = 0; 
+        document.getElementById('timer-box').innerText = "00:00";
+        document.getElementById('timer-box').classList.remove('hidden'); 
+        timerInterval = setInterval(() => { seconds++; document.getElementById('timer-box').innerText = formatTime(seconds); }, 1000); 
+    }
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    document.getElementById('credits-tag').classList.add('hidden');
+    const bank = document.getElementById('word-bank'); bank.innerHTML = '';
+    currentList.words.sort().forEach(w => {
+        const span = document.createElement('span'); span.innerText = w;
+        span.id = "bank-" + w.toLowerCase(); bank.appendChild(span);
+    });
+    showQ();
+}
+
+function showQ() {
+    active = true; 
+    document.getElementById('progress-bar').style.width = (cur / gameQuestions.length * 100) + "%";
+    if (cur >= gameQuestions.length) return end();
+    const item = gameQuestions[cur];
+    document.getElementById('q-num').innerText = `Q: ${cur + 1}/${gameQuestions.length}`;
+    document.getElementById('category').innerText = item.cat;
+    document.getElementById('q-text').innerText = item.q;
+    const optionsBox = document.getElementById('options'), inputContainer = document.getElementById('input-container'), bankContainer = document.getElementById('bank-container');
+    
+    if (item.cat.includes("TYPE")) {
+        optionsBox.classList.add('hidden'); inputContainer.classList.remove('hidden'); bankContainer.classList.remove('hidden');
+        document.getElementById('user-input').value = ""; document.getElementById('user-input').focus();
+    } else {
+        optionsBox.classList.remove('hidden'); inputContainer.classList.add('hidden'); bankContainer.classList.add('hidden');
+        optionsBox.innerHTML = '';
+        [item.a, ...item.d].sort(() => Math.random() - 0.5).forEach(txt => {
+            const b = document.createElement('button'); b.className = 'btn-main'; b.innerText = txt;
+            b.onclick = () => handleAnswer(txt === item.a, b);
+            optionsBox.appendChild(b);
+        });
+    }
+}
+
+function handleAnswer(isCorrect, element) {
+    if(!active) return; active = false;
+    const item = gameQuestions[cur];
+    if(isCorrect) {
+        if(element) element.classList.add('correct');
+        score++; streak++;
+        if (streak > maxStreak) maxStreak = streak;
+    } else {
+        if(element) element.classList.add('wrong');
+        streak = 0;
+    }
+    results.push({q: item.q, a: item.a, correct: isCorrect});
+    document.getElementById('score-display').innerText = `Score: ${score}`;
+    updateStreakUI(isCorrect);
+    
+    // Only grey out bank word if it's a Sentence question
+    if (item.cat.includes("SENTENCE")) {
+        const bankWord = document.getElementById("bank-" + item.a.toLowerCase());
+        if(bankWord) bankWord.classList.add('used-word');
+    }
+
+    setTimeout(() => { cur++; showQ(); }, 400);
+}
+
+document.getElementById('user-input').onkeydown = (e) => {
+    if(e.key === 'Enter') checkTyped();
+};
+
+function checkTyped() {
+    if(!active) return;
+    const inputField = document.getElementById('user-input');
+    const val = inputField.value.trim().toLowerCase();
+    const item = gameQuestions[cur];
+    const correct = item.a.toLowerCase();
+    
+    if(val === "") return;
+    active = false;
+
+    const isCorrect = (val === correct);
+    
+    if(isCorrect) {
+        score++;
+        streak++;
+        if (streak > maxStreak) maxStreak = streak;
+        inputField.style.borderColor = "#48bb78";
+    } else {
+        streak = 0;
+        inputField.style.borderColor = "#f56565";
+        alert("Correction: " + item.a);
+    }
+
+    results.push({q: item.q, a: item.a, correct: isCorrect});
+    document.getElementById('score-display').innerText = `Score: ${score}`;
+    updateStreakUI(isCorrect);
+    
+    // Grey out bank word as it's a typing/sentence question
+    const bankWord = document.getElementById("bank-" + item.a.toLowerCase());
+    if(bankWord) bankWord.classList.add('used-word');
+
+    setTimeout(() => { 
+        cur++; 
+        showQ(); 
+        inputField.style.borderColor = "var(--primary)"; 
+    }, 400);
+}
+
+function updateStreakUI(wasCorrect) {
+    const sDisplay = document.getElementById('streak-display');
+    sDisplay.innerText = `🔥 ${streak}`;
+    
+    if (wasCorrect) {
+        sDisplay.classList.remove('streak-pulse');
+        void sDisplay.offsetWidth; 
+        sDisplay.classList.add('streak-pulse');
+    }
+
+    if (streak >= 20) {
+        sDisplay.style.color = "#805ad5"; 
+        sDisplay.style.borderColor = "#805ad5";
+        sDisplay.style.background = "rgba(128, 90, 213, 0.1)";
+    } else if (streak >= 10) {
+        sDisplay.style.color = "#e53e3e"; 
+        sDisplay.style.borderColor = "#e53e3e";
+        sDisplay.style.background = "rgba(229, 62, 62, 0.1)";
+    } else if (streak >= 5) {
+        sDisplay.style.color = "#ed8936"; 
+        sDisplay.style.borderColor = "#ed8936";
+        sDisplay.style.background = "rgba(237, 137, 54, 0.1)";
+    } else {
+        sDisplay.style.color = "#f6ad55"; 
+        sDisplay.style.borderColor = "#f6ad55";
+        sDisplay.style.background = "rgba(246, 173, 85, 0.1)";
+    }
+}
+
+function end() {
+    clearInterval(timerInterval);
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('end-screen').classList.remove('hidden');
+    const totalQ = gameQuestions.length, correctCount = results.filter(r => r.correct).length, percent = Math.round((correctCount / totalQ) * 100);
+    
+    document.getElementById('percent-grade').innerText = percent + "%";
+    
+    // Set End Screen Stats
+    document.getElementById('end-final-score').innerText = `Score: ${score}/${totalQ}`;
+    document.getElementById('end-final-time').innerText = `Time: ${formatTime(seconds)}`;
+    document.getElementById('end-final-streak').innerText = `🔥 Max Streak: ${maxStreak}`;
+
+    const listDiv = document.getElementById('summary-list'); listDiv.innerHTML = '';
+    results.forEach(r => {
+        const div = document.createElement('div'); div.style.marginBottom = "8px"; div.style.color = r.correct ? "#48bb78" : "#f56565";
+        div.innerHTML = `<strong>${r.correct ? '✓' : '✗'} ${r.a}</strong>: ${r.q}`; listDiv.appendChild(div);
+    });
+    
+    if(modeType !== 'practice') {
+        const prevScore = localStorage.getItem(`isaac_vocab_score_${modeType}`) || 0;
+        if(percent >= prevScore) {
+            localStorage.setItem(`isaac_vocab_score_${modeType}`, percent);
+            localStorage.setItem(`isaac_vocab_score_list_${modeType}`, document.getElementById('list-select').value);
+        }
+        if(percent === 100) {
+            const prevTime = localStorage.getItem(`isaac_vocab_time_${modeType}`);
+            if(!prevTime || seconds < prevTime) {
+                localStorage.setItem(`isaac_vocab_time_${modeType}`, seconds);
+                localStorage.setItem(`isaac_vocab_time_list_${modeType}`, document.getElementById('list-select').value);
+            }
+        }
+    }
+}
+
+function formatTime(s) { let min = Math.floor(s/60).toString().padStart(2,'0'); let sec = (s%60).toString().padStart(2,'0'); return `${min}:${sec}`; }
+
+function renderGlobalLeaderboard() {
+    const modes = ['mixed', 'ordered'];
+    const scoreBox = document.getElementById('global-scores-box');
+    const timeBox = document.getElementById('global-times-box');
+    if (!scoreBox || !timeBox) return;
+    scoreBox.innerHTML = ''; timeBox.innerHTML = '';
+    modes.forEach(m => {
+        let label = (m === 'mixed' ? "Random" : "Ordered");
+        let sVal = localStorage.getItem(`isaac_vocab_score_${m}`) || 0;
+        let sList = localStorage.getItem(`isaac_vocab_score_list_${m}`) || "N/A";
+        scoreBox.innerHTML += `<div class="score-row"><div style="display:flex; justify-content:space-between"><span>${label}:</span> <span>${sVal}%</span></div><div style="font-size:0.65rem; opacity:0.7">${sList}</div></div>`;
+        let tVal = localStorage.getItem(`isaac_vocab_time_${m}`);
+        let tList = localStorage.getItem(`isaac_vocab_time_list_${m}`) || "N/A";
+        timeBox.innerHTML += `<div class="score-row"><div style="display:flex; justify-content:space-between"><span>${label}:</span> <span>${tVal ? formatTime(tVal) : '--:--'}</span></div><div style="font-size:0.65rem; opacity:0.7">${tList}</div></div>`;
+    });
+}
+
+function resetAllData() { if (confirm("Clear scores and settings?")) { localStorage.clear(); window.location.reload(); } }
+
+function exportSave() { 
+    const saveData = {}; 
+    let hasData = false;
+
+    // Loop through all localStorage items to find your game data
+    for (let i = 0; i < localStorage.length; i++) { 
+        const k = localStorage.key(i); 
+        // This includes scores AND settings like theme/dark mode
+        if (k.startsWith('isaac_vocab_')) {
+            saveData[k] = localStorage.getItem(k); 
+            hasData = true;
+        }
+    } 
+
+    if (!hasData) {
+        alert("No data found to export!");
+        return;
+    }
+
+    // Convert data to a string and create a downloadable file
+    const blob = new Blob([JSON.stringify(saveData, null, 2)], {type: 'text/plain'}); 
+    const url = URL.createObjectURL(blob); 
+    const a = document.createElement('a'); 
+    a.href = url; 
+    a.download = 'isaac_vocab_backup.txt'; 
+    document.body.appendChild(a); // Append to body to ensure it works in all browsers
+    a.click(); 
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+function importSave(e) { 
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader(); 
+    reader.onload = function(ev) { 
+        try {
+            const data = JSON.parse(ev.target.result); 
+            let count = 0;
+
+            Object.keys(data).forEach(k => {
+                if (k.startsWith('isaac_vocab_')) {
+                    localStorage.setItem(k, data[k]);
+                    count++;
+                }
+            });
+
+            if (count > 0) {
+                alert("Import successful! Reloading game...");
+                window.location.reload(); // Reload to apply theme and scores immediately
+            } else {
+                alert("No valid game data found in this file.");
+            }
+        } catch(err) { 
+            alert("Error: This is not a valid save file."); 
+        } 
+    }; 
+    reader.readAsText(file); 
+}
+</script>
+</body>
+</html>
